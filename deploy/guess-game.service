@@ -1,0 +1,19 @@
+[Unit]
+Description=Guess Number TCP server
+After=network.target guess-web.service
+
+[Service]
+User=guess
+WorkingDirectory=/opt/guess-number
+EnvironmentFile=/opt/guess-number/server.env
+Environment=GAME_BIND=0.0.0.0
+Environment=GAME_PORT=9000
+Environment=GAME_TLS_CERT=/opt/guess-number/tls/fullchain.pem
+Environment=GAME_TLS_KEY=/opt/guess-number/tls/privkey.pem
+ExecStart=/usr/bin/java -jar /opt/guess-number/game-server.jar
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

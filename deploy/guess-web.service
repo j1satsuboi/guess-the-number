@@ -1,0 +1,17 @@
+[Unit]
+Description=Guess Number REST server
+After=network.target
+
+[Service]
+User=guess
+WorkingDirectory=/opt/guess-number
+EnvironmentFile=/opt/guess-number/server.env
+Environment=WEB_BIND=127.0.0.1
+Environment=WEB_PORT=8080
+ExecStart=/usr/bin/java -jar /opt/guess-number/web-server.jar
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
