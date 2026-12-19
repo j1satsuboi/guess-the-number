@@ -2,7 +2,6 @@ package ru.guessnumber.android;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
@@ -19,7 +18,6 @@ public class MainActivity extends Activity {
     private TextView status, phase, timer, players, hint, attempts;
     private EditText guessInput;
     private Button guessButton, playButton;
-    private SharedPreferences prefs;
     private ServerConfig config;
     private ApiClient api;
     private GameConnection game;
@@ -30,7 +28,6 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        prefs=getSharedPreferences("server",MODE_PRIVATE);
         showLogin();
     }
     private int dp(int n) { return (int)(n*getResources().getDisplayMetrics().density+.5f); }
@@ -66,18 +63,30 @@ public class MainActivity extends Activity {
     }
     private void showLogin() {
         page("login","Вход в игру","Угадайте число быстрее соперников.");
-        var host=input("Адрес сервера",prefs.getString("host","10.0.2.2"),InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-        var web=input("REST порт",prefs.getString("web","8080"),InputType.TYPE_CLASS_NUMBER);
-        var netty=input("TCP порт",prefs.getString("game","9000"),InputType.TYPE_CLASS_NUMBER);
-        var tls=new Switch(this);tls.setText("Защищённое соединение TLS");tls.setChecked(!BuildConfig.DEBUG || prefs.getBoolean("tls",false));tls.setEnabled(BuildConfig.DEBUG);root.addView(tls);
+        config=ServerConfig.fromBuildConfig();
+        api=new ApiClient(config);
+        status.setText("Проверка сервера...");
+        var loginStatus=status;
+        int loginGeneration=generation;
+        http.execute(() -> {
+            String result;
+            try {
+                var response=new JSONObject(api.request("/health",null,null));
+                result="ok".equals(response.optString("status"))?"Сервер авторизации доступен":"Сервер авторизации недоступен";
+            } catch(Exception e) {
+                result="Сервер недоступен. Проверьте подключение.";
+            }
+            String message=result;
+            runOnUiThread(() -> {
+                if(loginGeneration==generation && screen.equals("login") && status==loginStatus
+                        && loginStatus.getText().toString().equals("Проверка сервера...")) loginStatus.setText(message);
+            });
+        });
         var login=input("Имя пользователя (3–24 символа)","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         var password=input("Пароль (от 6 символов)","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         var buttons=new Button[2];
         Consumer<Boolean> action=register -> {
             try {
-                config=new ServerConfig(host.getText().toString().trim(),Integer.parseInt(web.getText().toString()),Integer.parseInt(netty.getText().toString()),tls.isChecked());
-                api=new ApiClient(config);
-                prefs.edit().putString("host",config.host()).putString("web",String.valueOf(config.webPort())).putString("game",String.valueOf(config.gamePort())).putBoolean("tls",config.tls()).apply();
                 var payload=new JSONObject().put("username",login.getText().toString().trim()).put("password",password.getText().toString());
                 int g=generation;
                 buttons[0].setEnabled(false);buttons[1].setEnabled(false);status.setText("Подождите...");

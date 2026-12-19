@@ -6,6 +6,9 @@ record ServerConfig(String host,int webPort,int gamePort,boolean tls) {
             throw new IllegalArgumentException("Проверьте адрес и порты");
         if(!tls && !BuildConfig.DEBUG) throw new IllegalArgumentException("В release требуется TLS");
     }
+    static ServerConfig fromBuildConfig() {
+        return new ServerConfig(BuildConfig.SERVER_HOST, BuildConfig.WEB_PORT, BuildConfig.GAME_PORT, BuildConfig.SERVER_TLS);
+    }
     String api(String path) {
         return (tls?"https":"http")+"://"+host+":"+webPort+path;
     }
